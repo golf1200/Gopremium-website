@@ -96,6 +96,14 @@
       });
     }
   }
+  // React CTA components still call track('contact_line', ...). Route that
+  // transitional event through the same session dedupe used by the delegated
+  // document handler so one click cannot be counted twice while bubbling.
+  window.gpTrackContactLine = function gpTrackContactLine(params) {
+    return emitLegacyContactLine(Object.assign({
+      source: window.location.pathname || '/', placement: 'react_cta'
+    }, params || {}));
+  };
   window[GLOBAL_KEY] = { submitLineStart: submitLineStart };
   document.addEventListener('click', onDocumentClick);
 })(window, document);
