@@ -691,6 +691,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 
 <script src="catalogue-data.js"></script>
+<script src="/universal-search.js"></script>
 <script>
 /* ===== mockup engine (SVG studio mockups, no real photos) ===== */
 const NAVY='#1F3A5F',MUST='#F4BD44';
@@ -1092,8 +1093,7 @@ function viewHome(){
 function askAI(){
   const v=((document.getElementById('aiq')||{}).value||'').trim();
   track('ai_search',{query:v,source:'hero'});
-  nav('/products');
-  setTimeout(()=>{const i=document.getElementById('aifq');if(i&&v){i.value=v;aiFilter();}},80);
+  nav('/products'+(v?'?q='+encodeURIComponent(v):''));
 }
 
 /* ===== CATALOGUE ===== */
@@ -1151,7 +1151,18 @@ function seoLanding(type,key){return (SEO_LANDINGS[type]||{})[key]||null;}
 let FILTER={cat:'all',occ:'all',tier:'all',pmax:0,q:'',sort:'pop'};
 function viewCatalogue(opts){
   const o=typeof opts==='string'?{cat:opts}:(opts||{});
-  FILTER={cat:o.cat||'all',occ:o.occ||'all',tier:o.tier||'all',pmax:0,q:'',sort:'pop'};
+  FILTER={cat:o.cat||'all',occ:o.occ||'all',tier:o.tier||'all',pmax:0,q:'',input:'',sort:'pop'};
+  const searchParams=new URLSearchParams(location.search),query=searchParams.get('q')||'';
+  if(query)applyCatalogueSearch(query);
+  // Keep manual filter/chip changes when a search result is refreshed or revisited.
+  for(const key of ['cat','occ','tier']){
+    const value=searchParams.get('search_'+key);
+    const valid=value==='all'||(key==='cat'?!!byCat[value]:key==='occ'?OCC_FILTERS.some(o=>o.k===value):Object.hasOwn(TL,value));
+    if(valid)FILTER[key]=value;
+  }
+  if(searchParams.has('search_text'))FILTER.q=searchParams.get('search_text');
+  if(searchParams.has('search_max')){const n=Number(searchParams.get('search_max'));if(Number.isFinite(n)&&n>=0&&n<100000)FILTER.pmax=n;}
+  if(['pop','low','high','name'].includes(searchParams.get('search_sort')))FILTER.sort=searchParams.get('search_sort');
   setTimeout(()=>{renderGrid();syncControls();},0);
   const occBtns=[['all','ทุกโอกาส'],...OCC_FILTERS.map(x=>[x.k,x.label])].map(([k,lab])=>`<button data-occ="${k}" class="${k===FILTER.occ?'on':''}"><span class="lbl">${esc(lab)}</span></button>`).join('');
   const catBtns=['all',...catList].map(c=>`<button data-cat="${c}" class="${c===FILTER.cat?'on':''}"><span class="lbl">${c==='all'?'ทั้งหมด':esc(CL[c])}</span><span class="n">${c==='all'?P.length:byCat[c].length}</span></button>`).join('');
@@ -1168,22 +1179,23 @@ function viewCatalogue(opts){
     <div class="crumbs"><a href="/">หน้าแรก</a> / <b id="crumbCat">สินค้าทั้งหมด</b></div>
     <h1 class="pageh1">${esc(pageH1)}</h1>
     ${seo?`<div style="max-width:76ch;margin:10px 0 24px;color:var(--grey);font-size:15px;line-height:1.75"><p>${esc(seo.intro)}</p>${seo.related?`<p style="margin-top:8px"><a href="${seo.related.href}" style="color:var(--navy);font-family:var(--head);font-weight:700">${esc(seo.related.label)} →</a></p>`:''}</div>`:''}
-    <div class="ai-hero">
+    <div class="ai-hero" role="search" aria-label="ค้นหาทั้งเว็บไซต์ GO PREMIUM">
       <div class="ai-hero-lead">
-        <div><h2>✦ ให้ AI ช่วยคิดเซ็ตของขวัญ</h2><p>บอกโอกาส งบ และจำนวน — AI คัดสินค้าที่ตรงโจทย์ให้ทันที</p></div>
+        <div><h2>ค้นหาทุกอย่างใน GO PREMIUM</h2><p>ค้นหาสินค้า SKU รุ่น วัสดุ และบทความ — หรือบอกโอกาส งบ และจำนวน ให้ช่วยแนะนำสินค้า</p></div>
       </div>
       <div class="ai-hero-input">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#8A93A2" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
-        <input id="aifq" placeholder="ของขวัญปีใหม่สำหรับพนักงาน 300 ชิ้น งบ 150 บาท" onkeydown="if(event.key==='Enter')aiFilter()">
-        <button class="btn btn-secondary" onclick="aiFilter()"><i>✦</i> แนะนำสินค้า</button>
+        <input id="aifq" type="search" aria-label="ค้นหาสินค้า SKU หรือเนื้อหาเว็บไซต์" aria-controls="grid siteSearchResults" value="${esc(FILTER.input||'')}" placeholder="ค้นหาชื่อสินค้า / SKU เช่น EX001 / รุ่น / บทความ หรือบอกโจทย์ของขวัญ" onkeydown="if(event.key==='Enter'){event.preventDefault();aiFilter();}">
+        <button class="btn btn-secondary" onclick="aiFilter()">ค้นหา</button>
       </div>
       <div class="ai-hero-ex"><span>ลองพิมพ์:</span>${aiEx.map(x=>`<button class="ex" onclick="aiExample('${x}')">${x}</button>`).join('')}</div>
     </div>
+    <div id="siteSearchResults" aria-live="polite" hidden style="margin:0 0 24px"></div>
     <div class="cat-layout">
       <aside class="side" id="side"><h4>เลือกตามโอกาส</h4><div class="flist" id="occFilter">${occBtns}</div><h4>หมวดหมู่</h4><div class="flist scroll" id="catFilter">${catBtns}</div><h4>งบประมาณ / ชิ้น</h4><div class="flist" id="tierFilter">${tierBtns}</div></aside>
       <div>
         <div class="afchips" id="afchips"></div>
-        <div class="toolbar"><button class="btn btn-ghost btn-sm filter-toggle" id="ftoggle">ตัวกรอง ▾</button><div class="count-lbl" id="countLbl"></div><select class="sortsel" id="sort"><option value="pop">เรียง: แนะนำ</option><option value="low">ราคาน้อย→มาก</option><option value="high">ราคามาก→น้อย</option><option value="name">ชื่อ A→Z</option></select></div>
+        <div class="toolbar"><button class="btn btn-ghost btn-sm filter-toggle" id="ftoggle">ตัวกรอง ▾</button><div class="count-lbl" id="countLbl" role="status" aria-live="polite"></div><select class="sortsel" id="sort"><option value="pop">เรียง: แนะนำ</option><option value="low">ราคาน้อย→มาก</option><option value="high">ราคามาก→น้อย</option><option value="name">ชื่อ A→Z</option></select></div>
         <div class="pgrid" id="grid"></div>
         <div id="empty" style="display:none;text-align:center;padding:60px 0;color:var(--grey)">ไม่พบสินค้าที่ตรงกับตัวกรอง — ลองล้างตัวกรองหรือค้นหาคำอื่น</div>
       </div></div></div></section>${ctaBand()}`;
@@ -1195,13 +1207,20 @@ function renderGrid(){
   if(FILTER.cat!=='all')l=l.filter(p=>p.catSlug===FILTER.cat);
   if(FILTER.tier&&FILTER.tier!=='all')l=l.filter(p=>priceTier(p.price)===FILTER.tier);
   if(FILTER.pmax)l=l.filter(p=>p.price&&p.price<=FILTER.pmax);
-  if(FILTER.q){const q=FILTER.q.toLowerCase();l=l.filter(p=>(p.name+' '+p.features+' '+p.cat+' '+(p.material||'')+' '+(p.size||'')+' '+p.sku+' '+(p.logo||[]).join(' ')).toLowerCase().includes(q));}
+  if(FILTER.q)l=GPUniversalSearch.searchProducts(l,FILTER.q);
   if(FILTER.sort==='low')l.sort((a,b)=>(a.price||1e9)-(b.price||1e9));
   else if(FILTER.sort==='high')l.sort((a,b)=>(b.price||0)-(a.price||0));
   else if(FILTER.sort==='name')l.sort((a,b)=>a.name.localeCompare(b.name,'th'));
   grid.innerHTML=l.map(p=>card(p)).join('');
   document.getElementById('empty').style.display=l.length?'none':'block';
-  document.getElementById('countLbl').innerHTML=`พบ <b>${l.length}</b> รายการ`;
+  document.getElementById('countLbl').innerHTML=`พบสินค้า <b>${l.length}</b> รายการ`;
+  const pagesBox=document.getElementById('siteSearchResults');
+  if(pagesBox){
+    const publicRoutes=[...catList.map(cat=>({href:'/category/'+cat,title:CL[cat],text:'หมวดสินค้า '+cat})),...OCC_FILTERS.map(o=>({href:'/occasion/'+o.k,title:o.label,text:'ของขวัญตามโอกาส'})),...Object.keys(TL).map(tier=>({href:'/budget/'+tier,title:TL[tier],text:'งบประมาณสินค้า'}))];
+    const pages=FILTER.input?GPUniversalSearch.searchPages(FILTER.input,publicRoutes):[];
+    pagesBox.hidden=!pages.length;
+    pagesBox.innerHTML=pages.length?`<h2 style="font-size:18px;margin-bottom:12px">หน้าเว็บไซต์และบทความ (${pages.length})</h2><div style="display:flex;flex-wrap:wrap;gap:10px">${pages.map(page=>`<a class="btn btn-ghost btn-sm" href="${esc(page.href)}">${esc(page.title)} →</a>`).join('')}</div>`:'';
+  }
   const cc=document.getElementById('crumbCat');if(cc)cc.textContent=FILTER.cat==='all'?'สินค้าทั้งหมด':CL[FILTER.cat];
 }
 // แสดง chip ตัวกรองที่ใช้อยู่ + ปุ่มลบ
@@ -1221,57 +1240,30 @@ function syncControls(){
   set('occFilter','occ',FILTER.occ||'all');
   set('catFilter','cat',FILTER.cat||'all');
   set('tierFilter','tier',FILTER.tier||'all');
-  const q=document.getElementById('q');if(q)q.value=FILTER.q||'';
+  const q=document.getElementById('aifq');if(q)q.value=FILTER.input||'';
+  const sort=document.getElementById('sort');if(sort)sort.value=FILTER.sort;
   renderChips();
 }
-// AI Filter — local heuristic (ไม่เรียก API): แปลงข้อความ → ตัวกรอง
-function aiFilter(){
-  const s=((document.getElementById('aifq')||{}).value||'').trim();if(!s)return;
-  const t=s.toLowerCase();
-  FILTER.occ='all';FILTER.cat='all';FILTER.tier='all';FILTER.pmax=0;FILTER.q='';
-  let matched=false;
-  // งบ/ชิ้น: เลขใกล้คำว่า "งบ/ไม่เกิน/ราคา" > เลขที่ตามด้วย "บาท/฿" > เลขเดี่ยวที่ไม่ใช่จำนวน (คน/ชิ้น/ใบ)
-  let bm=t.match(/(\d[\d,]{0,6})\s*(?:-|–|ถึง)\s*(\d[\d,]{0,6})\s*(?:บาท|฿)?/);
-  if(bm){const n=Math.max(+bm[1].replace(/,/g,''),+bm[2].replace(/,/g,''));if(n>0&&n<100000){FILTER.pmax=n;matched=true;}}
-  else{
-    bm=t.match(/(?:งบ(?:ประมาณ)?|ไม่เกิน|budget|ราคา)\D{0,10}(\d[\d,]{0,6})/)||t.match(/(\d[\d,]{0,6})\s*(?:บาท|฿|baht)/);
-    if(!bm){const nums=[...t.matchAll(/(\d[\d,]{0,6})(\s*(?:คน|ชิ้น|อัน|ใบ|เซ็ต|กล่อง|ท่าน|ออเดอร์))?/g)].filter(x=>!x[2]);if(nums.length===1)bm=nums[0];}
-    if(bm){const n=+bm[1].replace(/,/g,'');if(n>0&&n<100000){FILTER.pmax=n;matched=true;}}
+// Public universal search + local gift recommendations (no API calls).
+function applyCatalogueSearch(s){
+  const plan=GPUniversalSearch.parseQuery(s,P);
+  // A specific product category takes precedence over a conflicting occasion suggestion.
+  if(plan.occ!=='all'&&plan.cat!=='all'){const o=OCC_FILTERS.find(x=>x.k===plan.occ);if(o&&!o.cats.includes(plan.cat))plan.occ='all';}
+  Object.assign(FILTER,plan,{input:s});
+}
+function updateSearchUrl(persistFilters=false){
+  const url=new URL(location.href);
+  if(FILTER.input)url.searchParams.set('q',FILTER.input);else url.searchParams.delete('q');
+  for(const key of ['cat','occ','tier','text','max','sort'])url.searchParams.delete('search_'+key);
+  if(persistFilters){
+    for(const key of ['cat','occ','tier','sort'])url.searchParams.set('search_'+key,FILTER[key]);
+    url.searchParams.set('search_text',FILTER.q);url.searchParams.set('search_max',FILTER.pmax);
   }
-  if(!FILTER.pmax&&/งบน้อย|ประหยัด|ราคาถูก|ถูก ๆ|ถูกๆ/.test(t)){FILTER.tier='value';matched=true;}
-  const OCCKW=[
-    ['newyear',/ปีใหม่|new ?year|ปลายปี|ส่งท้ายปี|สงกรานต์|ปีเก่า|เทศกาล/],
-    ['welcome',/ต้อนรับ|พนักงานใหม่|onboard|welcome|วันแรก|เวลคัม|first ?day/],
-    ['vip',/vip|ผู้บริหาร|ลูกค้าคนสำคัญ|ลูกค้าพิเศษ|คู่ค้า|exclusive|หรู|พรีเมียมสุด|ระดับสูง/],
-    ['event',/อีเวนต์|สัมมนา|event|ออกบูธ|บูธ|แจกงาน|งานแสดง|ประชุม|expo|งานแฟร์|ออกงาน|seminar/],
-    ['eco',/รักษ์โลก|eco|esg|ยั่งยืน|green|รีไซเคิล|สิ่งแวดล้อม|recycle|ใส่ใจโลก/],
-    ['milestone',/ครบรอบ|milestone|รางวัล|เกษียณ|ความสำเร็จ|ฉลอง|anniversary|ที่ระลึกบริษัท/],
-  ];
-  for(const [k,re] of OCCKW){if(re.test(t)){FILTER.occ=k;matched=true;break;}}
-  // เรียงหมวดเฉพาะเจาะจงก่อนหมวดกว้าง (luggage/packaging ก่อน bags ฯลฯ) — match แรกชนะ
-  const CATKW=[
-    ['luggage',/กระเป๋าเดินทาง|ล้อลาก|luggage|trolley|เดินทาง/],
-    ['packaging',/กล่องของขวัญ|บรรจุภัณฑ์|แพ็กเกจ|ริบบิ้น|ถุงกระดาษ|ถุงของขวัญ|packaging/],
-    ['kitchen',/กล่องข้าว|กล่องอาหาร|ปิ่นโต|ช้อน|ส้อม|จาน|ชาม|เขียง|ครัว|lunch ?box|kitchen/],
-    ['scent',/น้ำหอม|เทียนหอม|อโรม่า|ก้านหอม|diffuser|candle|กลิ่น/],
-    ['drinkware',/กระบอก|แก้ว|กระติก|ขวดน้ำ|น้ำ|ดื่ม|tumbler|flask|mug/],
-    ['powerbank',/พาวเวอร์|powerbank|แบตสำรอง|ที่ชาร์จ/],
-    ['fan',/พัดลม|fan/],
-    ['umbrella',/ร่ม|umbrella/],
-    ['stationery',/ปากกา|สมุด|เครื่องเขียน|โน้ต|ดินสอ|แฟ้ม|post ?it|note|pen/],
-    ['souvenir',/ของชำร่วย|ของที่ระลึก|พวงกุญแจ|keychain|เหรียญ|โล่|แม่เหล็ก|magnet/],
-    ['pet',/สัตว์เลี้ยง|สุนัข|หมา|แมว|pet/],
-    ['baby-kid',/เด็ก|ทารก|baby|kid/],
-    ['hat',/หมวก|cap|บักเก็ต/],
-    ['garment',/เสื้อ|polo|ยูนิฟอร์ม|แจ็กเก็ต|ฮู้ด|t-?shirt|ทีเชิ้ต|garment/],
-    ['bags',/กระเป๋า|เป้|ถุงผ้า|ถุง|tote|bag/],
-    ['giftset',/เซ็ต|กิฟต์|กิ๊ฟ|กิฟท์|gift ?set|ชุดของขวัญ/],
-    ['lifestyle',/ไลฟ์สไตล์|ของใช้|ผ้าขนหนู|หมอน|lifestyle/],
-  ];
-  for(const [k,re] of CATKW){if(re.test(t)&&byCat[k]){FILTER.cat=k;matched=true;break;}}
-  // กัน occ+cat ที่ขัดกันจนผลว่าง — หมวดเจาะจงชนะ
-  if(FILTER.occ!=='all'&&FILTER.cat!=='all'){const o=OCC_FILTERS.find(x=>x.k===FILTER.occ);if(o&&!o.cats.includes(FILTER.cat))FILTER.occ='all';}
-  if(!matched)FILTER.q=s;
+  history.replaceState({},'',url.pathname+url.search+url.hash);
+}
+function aiFilter(){
+  const s=((document.getElementById('aifq')||{}).value||'').trim();
+  applyCatalogueSearch(s);updateSearchUrl();
   track('ai_search',{query:s,source:'catalogue',cat:FILTER.cat,occ:FILTER.occ,pmax:FILTER.pmax});
   renderGrid();syncControls();
 }
@@ -1280,16 +1272,18 @@ function aiExample(s){const i=document.getElementById('aifq');if(i){i.value=s;ai
 function clearDim(k){
   if(k==='all'){FILTER.occ='all';FILTER.cat='all';FILTER.tier='all';FILTER.pmax=0;FILTER.q='';const a=document.getElementById('aifq');if(a)a.value='';}
   else if(k==='pmax')FILTER.pmax=0;else if(k==='q')FILTER.q='';else FILTER[k]=k==='cat'?'all':'all';
+  if(k==='all'||k==='q')FILTER.input='';
+  updateSearchUrl(k!=='all');
   renderGrid();syncControls();
 }
 function bindCatalogue(){
   const cf=document.getElementById('catFilter');if(!cf)return;
   const of=document.getElementById('occFilter'),tf=document.getElementById('tierFilter');
-  of.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FILTER.occ=b.dataset.occ;FILTER.cat='all';mark(of,b);renderGrid();syncControls();});
-  cf.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FILTER.cat=b.dataset.cat;FILTER.occ='all';mark(cf,b);renderGrid();syncControls();});
-  tf.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FILTER.tier=b.dataset.tier;mark(tf,b);renderGrid();syncControls();});
+  of.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FILTER.occ=b.dataset.occ;FILTER.cat='all';mark(of,b);updateSearchUrl(true);renderGrid();syncControls();});
+  cf.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FILTER.cat=b.dataset.cat;FILTER.occ='all';mark(cf,b);updateSearchUrl(true);renderGrid();syncControls();});
+  tf.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FILTER.tier=b.dataset.tier;mark(tf,b);updateSearchUrl(true);renderGrid();syncControls();});
   document.getElementById('afchips').addEventListener('click',e=>{const x=e.target.closest('[data-clr]');if(!x)return;clearDim(x.dataset.clr);});
-  document.getElementById('sort').addEventListener('change',e=>{FILTER.sort=e.target.value;renderGrid();});
+  document.getElementById('sort').addEventListener('change',e=>{FILTER.sort=e.target.value;updateSearchUrl(true);renderGrid();});
   document.getElementById('ftoggle').addEventListener('click',()=>document.getElementById('side').classList.toggle('open'));
 }
 function mark(box,btn){box.querySelectorAll('button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');}
