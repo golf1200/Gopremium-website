@@ -16,10 +16,15 @@ try {
   await page.evaluate(() => {
     sessionStorage.clear();
     window.__contactLineCalls = [];
+    window.__lineStartSubmissions = [];
     window.gtag = (...args) => window.__contactLineCalls.push(args);
-    document.addEventListener('click', (event) => {
-      if (event.target?.closest?.('a[href*="lin.ee"]')) event.preventDefault();
-    }, true);
+    HTMLFormElement.prototype.submit = function submit() {
+      if (this.action.endsWith('/api/line-start')) {
+        window.__lineStartSubmissions.push(new FormData(this).get('payload'));
+        return;
+      }
+      throw new Error(`Unexpected form submission to ${this.action}`);
+    };
   });
 
   const lineLinks = page.locator('a[href*="lin.ee"]');
@@ -30,24 +35,24 @@ try {
   await lineLinks.first().click();
 
   const result = await page.evaluate(() => ({
-    calls: window.__contactLineCalls.filter((args) => args[0] === 'event' && args[1] === 'contact_line'),
+    attempts: window.__contactLineCalls.filter((args) => args[0] === 'event' && args[1] === 'line_click_attempt'),
+    legacy: window.__contactLineCalls.filter((args) => args[0] === 'event' && args[1] === 'contact_line'),
+    submissions: window.__lineStartSubmissions,
     sent: sessionStorage.getItem('gp_contact_line_sent_v1'),
-    eventId: sessionStorage.getItem('gp_contact_line_event_id_v1'),
+    leadId: sessionStorage.getItem('gp_lead_id_v1'),
   }));
 
-  if (result.calls.length !== 1) {
-    throw new Error(`Expected one contact_line event after two clicks, received ${result.calls.length}`);
+  if (result.attempts.length !== 2 || result.legacy.length !== 1 || result.submissions.length !== 2) {
+    throw new Error(`Expected two line_click_attempt and one legacy contact_line; received ${result.attempts.length}/${result.legacy.length}`);
   }
-  if (result.sent !== '1' || !result.eventId) {
-    throw new Error('Session dedupe state or event_id was not persisted');
-  }
-
-  const payload = result.calls[0][2];
-  if (payload.measurement_stage !== 'outbound_click' || payload.dedupe_scope !== 'browser_tab_session') {
-    throw new Error('contact_line payload is missing the measurement metadata');
+  if (result.sent !== '1' || !result.leadId) {
+    throw new Error('Transitional dedupe state or correlation lead_id was not persisted');
   }
 
-  console.log(`PASS browser contact_line dedupe: ${linkCount} LINE link(s), two clicks, one event`);
+  const payload = result.attempts[0][2];
+  if (payload.measurement_stage !== 'outbound_click') throw new Error('line_click_attempt payload is missing measurement metadata');
+
+  console.log(`PASS browser LINE tracking: ${linkCount} LINE link(s), two attempts, one transitional event`);
 } finally {
   await browser.close();
 }
