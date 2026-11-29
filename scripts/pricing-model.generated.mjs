@@ -1,9 +1,10 @@
 /* AUTO-GENERATED - do not edit. Regenerate: GoPremium platform  node data/gen-pricing-module.cjs
- * Pricing Engine v3.2 · generated 2026-11-29 14:13:27 (Asia/Bangkok) · hash d810f781a710
+ * Pricing Engine v3.3 · generated 2026-11-29 15:24:24 (Asia/Bangkok) · hash 19146f364608
  * Source: platform assets/pricing-v3-bands.js + assets/pricing-engine.js (included verbatim below).
  * Rule: China supplier = v3.1 · Thai supplier: 100←China 500, 300←China 1,000, 500 = Thai 300 −2%,
  *       1,000 = Thai 500 −3% · floor after 6% expenses: 15% (< ฿500,000), 13% (≥ ฿500,000).
- * Docs: platform docs/PRICING-V3.2.md
+ * v3.3 Dynamic Currency: yuan rate = Yahoo Finance CNYTHB=X + 0.30 · China cost = sheet total − old yuan part + ¥ × rate.
+ * Docs: platform docs/PRICING-V3.3.md
  */
 /* Shared cost bands for Pricing Engine v3.1 and New NPD. */
 (function(root,factory){
@@ -22,7 +23,11 @@
 ];;
 });
 
-/* GoPremium Pricing Engine v3.2 (Golf 29/11/2026) - the one place the selling-price rule lives.
+/* GoPremium Pricing Engine v3.3 (Golf 29/11/2026) - the one place the selling-price rule lives.
+   v3.3 = v3.2 pricing unchanged + Dynamic Currency for every China cost:
+     yuan rate = Yahoo Finance CNYTHB=X + 0.30 THB (FX_ADD)
+     China cost in THB = cost total from the sheet - (yuan part at the old sheet rate) + yuan x live rate
+     (logo, packing and shipping are already in baht and stay as they are; a row with no yuan cost is untouched)
    Used by: PLATFORM-clickup.html (Pricing Engine, P&L, Price Engine for Sales, NPD Quotation),
    assets/npd-lab/npd-selling-price.js (New NPD) and scripts/reprice-sales-snapshot.cjs.
 
@@ -83,12 +88,29 @@
   return {qty,list,price,clamped:price>list,floor:f.floor,floorRate:f.floorRate,bigDeal:f.bigDeal,
    thai:isThai(country),band:band(cost),how:how(cost,qi,country),rev,tcogs,expense,profit,margin:rev?profit/rev:0};
  }
- return {version:'3.2',QS,FLOOR,FLOOR_BIG,DEAL_BIG,EXPENSE,THAI_REF,THAI_EXTRA,bands,isThai,band,tierIndex,listUnit,how,floors,quote};
+ /* ---- v3.3 Dynamic Currency ---- */
+ const FX_SOURCE='Yahoo Finance CNYTHB=X',FX_ADD=0.30,FX_OLD=5;   // FX_OLD = rate the sheet used when a row has none
+ const r2=(x)=>Math.round(x*100)/100;
+ /* Yahoo mid-market rate -> the yuan rate we cost China goods at. */
+ function fxRate(mid){mid=Number(mid);return mid>0?r2(mid+FX_ADD):null;}
+ /* China cost per unit in THB at the live rate.
+    row: {yuan, baht (yuan part in THB from the sheet), rate (sheet rate), total (sheet cost total)}.
+    Returns the sheet total unchanged when there is no yuan cost or no live rate. */
+ function chinaCost(row,rate){
+  row=row||{};const y=Number(row.yuan),t=Number(row.total),R=Number(rate);
+  if(!(y>0)||!(R>0))return t>0?t:null;
+  const oldRate=Number(row.rate)>0?Number(row.rate):FX_OLD;
+  const oldBaht=Number(row.baht)>0?Number(row.baht):y*oldRate;
+  const rest=t>0?Math.max(0,t-oldBaht):0;                       // logo + packing + shipping (THB)
+  return r2(rest+y*R);
+ }
+ return {version:'3.3',QS,FLOOR,FLOOR_BIG,DEAL_BIG,EXPENSE,THAI_REF,THAI_EXTRA,bands,isThai,band,tierIndex,listUnit,how,floors,quote,
+  FX_SOURCE,FX_ADD,FX_OLD,fxRate,chinaCost};
 });
 
 const ENGINE = globalThis.GoPremiumPricing;
-export const MODEL_VERSION = 'v3.2';
-export const MODEL_HASH = 'd810f781a710';
+export const MODEL_VERSION = 'v3.3';
+export const MODEL_HASH = '19146f364608';
 export const QTY_STEPS = ENGINE.QS;
 export const isThai = ENGINE.isThai;
 
@@ -97,12 +119,29 @@ export function priceAt(cost, qi, country = 'จีน') {
   if (!(cost > 0)) return null;
   return ENGINE.quote(cost, qi, country).price;
 }
+/* ---- v3.3 Dynamic Currency ---- */
+export const FX_ADD = ENGINE.FX_ADD;
+export const fxRate = ENGINE.fxRate;
+export const chinaCost = ENGINE.chinaCost;
+/** Rate snapshot taken when this module was generated (fallback when Yahoo is unreachable at build). */
+export const FX_SNAPSHOT = {"mid":5.0963,"add":0.3,"rate":5.4,"src":"Yahoo Finance CNYTHB=X","at":"2026-11-29T08:17:19.770Z"};
+/** Live yuan rate at build time: Yahoo Finance CNYTHB=X + 0.30. Never throws; returns the snapshot on failure. */
+export async function liveFx() {
+  try {
+    const r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/CNYTHB=X?range=5d&interval=1d', { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    const j = await r.json();
+    const mid = j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].meta && j.chart.result[0].meta.regularMarketPrice;
+    if (mid > 0) { const m = Math.round(mid * 10000) / 10000; return { mid: m, add: FX_ADD, rate: fxRate(m), src: 'Yahoo Finance CNYTHB=X', at: new Date().toISOString(), live: true }; }
+  } catch { /* fall back */ }
+  return Object.assign({}, FX_SNAPSHOT, { live: false });
+}
 export function marginAt(cost, qi, country = 'จีน') {
   if (!(cost > 0)) return null;
   return ENGINE.quote(cost, qi, country).margin;
 }
 
 /* self-check: the engine must reproduce the vectors it was generated with */
+if (ENGINE.chinaCost({ yuan: 5.5, baht: 27.5, total: 35.5 }, 5.4) !== 37.7) throw new Error('[pricing-model.generated] chinaCost mismatch - regenerate from the platform');
 const GOLDEN = [[1.5,[4,3,3,3],[3,3,3,3]],[7.4,[19,16,15,13],[15,13,13,12]],[11,[28,24,22,20],[22,20,19,19]],[19.99,[50,43,40,35],[40,35,35,34]],[20.01,[48,41,37,32],[37,32,32,31]],[25,[60,52,47,40],[47,40,39,38]],[34.99,[84,72,66,56],[66,56,55,53]],[35.01,[79,68,61,54],[61,54,52,51]],[42,[95,81,74,64],[74,64,63,61]],[49.39,[111,96,87,76],[87,76,74,72]],[50.01,[84,76,73,69],[73,69,68,65]],[57,[96,87,83,79],[83,79,77,75]],[85,[143,130,124,117],[124,117,115,111]],[90,[151,138,132,124],[132,124,122,118]],[180,[302,275,263,248],[263,248,243,236]],[299,[502,457,437,412],[437,412,404,392]],[380,[589,548,530,512],[530,512,502,487]],[420,[651,605,586,566],[586,566,555,538]],[675,[992,943,923,903],[923,903,885,858]],[962.5,[1348,1307,1280,1267],[1280,1267,1241,1204]],[1200,[1620,1588,1571,1571],[1571,1571,1540,1494]],[1376,[1858,1820,1802,1802],[1802,1802,1766,1713]]];
 for (const [cost, cn, th] of GOLDEN) {
   for (let qi = 0; qi < 4; qi++) {

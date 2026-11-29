@@ -1,6 +1,6 @@
 {
- "generated": "2026-11-29 14:13:27",
- "engine": "v3.2",
+ "generated": "2026-11-29 15:24:24",
+ "engine": "v3.3",
  "rule": "SKU listed = Thai supplier; not listed = China supplier",
  "source": "platform assets/pm-data-ext.js (supplierCode -> suppliers-registry country)",
  "thai": [
