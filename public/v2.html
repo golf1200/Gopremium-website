@@ -601,6 +601,7 @@ a.occ:hover{transform:translateY(-4px);box-shadow:var(--sh-md)}
 .nh .tier2 .lnk2{font-family:var(--head);font-size:13.5px;font-weight:600;color:var(--navy);display:inline-flex;gap:6px}
 .nh .tier2.hi .lnk2{color:var(--mustard)}
 /* steps */
+.nh .step2 .sim{aspect-ratio:4/3;border-radius:18px;overflow:hidden;margin-bottom:16px;background:var(--cloud)}.nh .step2 .sim img{width:100%;height:100%;object-fit:cover;display:block}
 .nh .stepg{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(20px,3vw,40px)}
 .nh .step2 .nn{font-family:var(--en);font-weight:800;font-size:42px;color:transparent;-webkit-text-stroke:1.5px var(--mustard);line-height:1}
 .nh .step2 h4{font-size:17px;color:var(--navy);font-weight:600;margin:13px 0 6px}
@@ -636,6 +637,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <a href="/express" class="nav-rush"><span class="flash">⚡</span> สินค้าส่งด่วน</a>
       <div class="mega-wrap"><a class="navlink" href="/products">สินค้าทั้งหมด ▾</a><div class="mega" id="megaMenu"></div></div>
       <a href="/exclusive">Exclusive</a>
+      <a href="/creator/">Creator</a>
       <a href="/portfolio">ผลงานของเรา</a>
     </nav>
     <div class="hd-cta">
@@ -664,7 +666,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
       <li><a href="/portfolio">ผลงานของเรา</a></li>
       <li><a href="/blog">บทความ &amp; ไอเดีย</a></li>
       <li><a href="/products">สินค้าทั้งหมด</a></li>
-      <li><a href="/exclusive">✦ Exclusive</a></li>
+      <li><a href="/exclusive">✦ Exclusive</a></li><li><a href="/creator/">Creator Merch</a></li>
       <li><a href="/express">สินค้าส่งด่วน</a></li>
       <li><a href="/quote">ขอใบเสนอราคา</a></li>
       <li><a href="/privacy">นโยบายความเป็นส่วนตัว</a></li>
@@ -972,12 +974,12 @@ function viewHome(){
   const HOME_COVERS=new Set(['dw006-milo-square','bg007-rin-square','st007-folio-square','gs003-business-executive-square','ls012-smart-grip-flex-square','dw001-loopa-square','bg003-everyday-square']);
   const homeCover=p=>{const b=(p.img||'').split('?')[0].split('/').pop().replace('.jpg','');return HOME_COVERS.has(b)?`images/home/covers/${b}.jpg?v=4`:pimg(p);};
   const OCCS2=[
-    ['newyear','ของขวัญปีใหม่','กิฟต์เซ็ตและของพรีเมียมสำหรับมอบพนักงาน ลูกค้า และคู่ค้าช่วงปลายปี','images/home/occ-newyear.jpg','พีคสุด'],
-    ['welcome','ชุดต้อนรับพนักงานใหม่','Welcome kit สร้างความประทับใจวันแรก เสริมภาพลักษณ์องค์กร','images/home/occ-welcome.jpg',null],
-    ['vip','ของขวัญลูกค้า VIP','ของพรีเมียมระดับผู้บริหาร แพ็กเกจหรู สื่อถึงความใส่ใจ','images/home/occ-vip.jpg','Exclusive'],
-    ['event','งานอีเวนต์ &amp; สัมมนา','ของแจกพิมพ์โลโก้ พร้อมส่งทันงาน เหมาะกับงานจำนวนมาก','images/home/occ-event.jpg',null],
-    ['milestone','ครบรอบ &amp; Milestone','ของที่ระลึกพิเศษเฉพาะวาระ ดีไซน์สั่งทำ สะท้อนความสำเร็จ','images/home/occ-milestone.jpg',null],
-    ['eco','ของขวัญรักษ์โลก','วัสดุคุณภาพ เล่าเรื่อง ESG ขององค์กร เทรนด์ 2026','images/home/occ-eco.jpg','Eco'],
+    ['newyear','ของขวัญปีใหม่','กิฟต์เซ็ตและของพรีเมียมสำหรับมอบพนักงาน ลูกค้า และคู่ค้าช่วงปลายปี','images/home/occ-newyear-v2.jpg','พีคสุด'],
+    ['welcome','ชุดต้อนรับพนักงานใหม่','Welcome kit สร้างความประทับใจวันแรก เสริมภาพลักษณ์องค์กร','images/home/occ-welcome-v2.jpg',null],
+    ['vip','ของขวัญลูกค้า VIP','ของพรีเมียมระดับผู้บริหาร แพ็กเกจหรู สื่อถึงความใส่ใจ','images/home/occ-vip-v2.jpg','Exclusive'],
+    ['event','งานอีเวนต์ &amp; สัมมนา','ของแจกพิมพ์โลโก้ พร้อมส่งทันงาน เหมาะกับงานจำนวนมาก','images/home/occ-event-v2.jpg',null],
+    ['milestone','ครบรอบ &amp; Milestone','ของที่ระลึกพิเศษเฉพาะวาระ ดีไซน์สั่งทำ สะท้อนความสำเร็จ','images/home/occ-milestone-v2.jpg',null],
+    ['eco','ของขวัญรักษ์โลก','วัสดุคุณภาพ เล่าเรื่อง ESG ขององค์กร เทรนด์ 2026','images/home/occ-eco-v2.jpg','Eco'],
   ];
   const TIERS2=[
     ['value','Value · เริ่มต้น','ไม่เกิน ฿60','ของแจกงานอีเวนต์ จำนวนมาก เช่น ปากกา ถุงผ้าสปันบอนด์ พวงกุญแจ ของชำร่วย',0],
@@ -1027,7 +1029,7 @@ function viewHome(){
   <section style="padding:0"><div class="wrap">
     <div class="promo ai">
       <div class="tx"><span class="eyebrow2">AI Gift Finder</span><h3>ยังไม่รู้จะเลือกอะไร?<br>ให้ AI ช่วยคิดหาไอเดีย</h3><p>พิมพ์โจทย์ โอกาส งบ และจำนวน — AI แนะนำเซ็ตของขวัญที่ตรงใจในไม่กี่วินาที พร้อม Mockup โลโก้บนสินค้าให้ดูทันที</p><a class="btn btn-secondary" href="/products">✦ ลองถาม AI เลย</a></div>
-      <div class="im"><img loading="lazy" src="banners/banner2.webp" alt="AI ช่วยคิดหาไอเดียของขวัญ"></div>
+      <div class="im"><img loading="lazy" src="banners/banner-ai-v2.webp" alt="AI ช่วยคิดหาไอเดียของขวัญ"></div>
     </div>
   </div></section>
 
@@ -1038,7 +1040,7 @@ function viewHome(){
 
   <section style="padding:0 0 clamp(52px,7.5vw,104px)"><div class="wrap">
     <div class="promo budget">
-      <div class="im"><img loading="lazy" src="banners/banner3.webp" alt="ตอบโจทย์ทุกโอกาส ทุกงบประมาณ"></div>
+      <div class="im"><img loading="lazy" src="banners/banner-budget-v2.webp" alt="ตอบโจทย์ทุกโอกาส ทุกงบประมาณ"></div>
       <div class="tx"><span class="eyebrow2">ทุกโอกาส ทุกงบ</span><h3>ตอบโจทย์ทุกโอกาส<br>ทุกงบประมาณ</h3><p>ตั้งแต่ของแจกอีเวนต์หลักสิบบาท ถึงเซ็ตผู้บริหารระดับ VIP — ปรับดีไซน์และแพ็กเกจให้เข้ากับแบรนด์คุณได้ทั้งหมด</p><a class="btn btn-primary" href="/quote">ขอใบเสนอราคา →</a></div>
     </div>
   </div></section>
@@ -1050,13 +1052,13 @@ function viewHome(){
 
   <section class="sec" style="background:#fff"><div class="wrap">
     <div class="shead center"><span class="eyebrow2 center">วิธีการทำงาน</span><h2 class="h2">4 ขั้นตอน โปร่งใส ไม่ต้องกลัวงานพลาด</h2></div>
-    <div class="stepg">${STEPS2.map(s=>`<div class="step2"><span class="nn">${s[0]}</span><h4>${s[1]}</h4><p>${s[2]}</p></div>`).join('')}</div>
+    <div class="stepg">${STEPS2.map((s,i)=>`<div class="step2"><div class="sim"><img loading="lazy" src="images/home/step-${i+1}.jpg" alt="${s[1]}" width="800" height="600"></div><span class="nn">${s[0]}</span><h4>${s[1]}</h4><p>${s[2]}</p></div>`).join('')}</div>
   </div></section>
 
   <section style="padding:0"><div class="wrap">
     <div class="promo express">
       <div class="tx"><span class="eyebrow2">Express Service</span><h3>งานด่วน?<br>ดูช่วงวันส่งก่อนสั่ง</h3><p>บอกเดดไลน์มา แล้วคัดจากช่วงวันส่งราย SKU พร้อม MOQ — โปรดยืนยันรายละเอียดและคิวจริงก่อนสั่ง</p><a class="btn btn-secondary" href="/express">⚡ ดูสินค้าส่งด่วน</a></div>
-      <div class="im"><img loading="lazy" src="banners/banner1.webp" alt="บริการสินค้าส่งด่วน GO PREMIUM"></div>
+      <div class="im"><img loading="lazy" src="banners/banner-express-v2.webp" alt="บริการสินค้าส่งด่วน GO PREMIUM"></div>
     </div>
   </div></section>
 
@@ -1420,7 +1422,7 @@ function viewExpress(){
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><a class="btn btn-primary" href="https://lin.ee/z1GT1KR" target="_blank" rel="noopener">ทักด่วนทาง LINE →</a><a class="btn btn-ghost" data-express-rfq="hero" style="border-color:rgba(31,58,95,.3);color:var(--navy)" href="${attributedQuoteHref()}">ขอใบเสนอราคางานด่วน</a></div>
       </div>
       <!-- ปิดข้อความ 7–14 วันในภาพด้วย overlay; ป้ายบนการ์ดเป็น authority ราย SKU -->
-      <div class="im"><img loading="eager" src="banners/banner1.webp" alt="บริการสินค้าส่งด่วน GO PREMIUM"></div>
+      <div class="im"><img loading="eager" src="banners/banner-express-v2.webp" alt="บริการสินค้าส่งด่วน GO PREMIUM"></div>
     </div></div>
     <div class="g-auto svc-grid">${EXPRESS_POINTS.map(s=>`<div class="card svc"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6 4.5 2.3 7.1L12 16.8 5.7 21l2.3-7.1-6-4.5h7.6z"/></svg></div><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div>
     <section class="exp-proof" aria-labelledby="exp-proof-title">
@@ -1915,7 +1917,7 @@ window.addEventListener('popstate',render);
 function buildChrome(){
   document.getElementById('megaMenu').innerHTML=GROUPS.map(g=>`<div><h5>${g.icon} ${esc(g.group)}</h5>${g.cats.filter(c=>byCat[c]).map(c=>`<a href="/category/${c}">${esc(CL[c])} <span style="color:var(--grey-400);font-size:12px">(${byCat[c].length})</span></a>`).join('')}</div>`).join('');
   document.getElementById('footCats').innerHTML=catList.slice(0,6).map(c=>`<li><a href="/category/${c}">${esc(CL[c])}</a></li>`).join('');
-  document.getElementById('drawer').innerHTML=`<div class="wrap" style="padding:8px 0 22px"><a href="/">หน้าแรก</a><a href="/express">⚡ สินค้าส่งด่วน</a><a href="/products">สินค้าทั้งหมด (${P.length})</a><a href="/exclusive">✦ Exclusive</a>${catList.map(c=>`<a href="/category/${c}">${esc(CL[c])} (${byCat[c].length})</a>`).join('')}<a href="/portfolio">ผลงานของเรา</a><a href="/privacy">นโยบายความเป็นส่วนตัว</a><div style="display:flex;flex-direction:column;gap:9px;padding-top:14px"><a class="btn btn-primary" href="/quote">ขอใบเสนอราคา</a><a class="btn btn-line-ghost" href="https://lin.ee/z1GT1KR" target="_blank" rel="noopener">ทักทาง LINE @gopremium</a></div></div>`;
+  document.getElementById('drawer').innerHTML=`<div class="wrap" style="padding:8px 0 22px"><a href="/">หน้าแรก</a><a href="/express">⚡ สินค้าส่งด่วน</a><a href="/products">สินค้าทั้งหมด (${P.length})</a><a href="/exclusive">✦ Exclusive</a><a href="/creator/">Creator Merch</a>${catList.map(c=>`<a href="/category/${c}">${esc(CL[c])} (${byCat[c].length})</a>`).join('')}<a href="/portfolio">ผลงานของเรา</a><a href="/privacy">นโยบายความเป็นส่วนตัว</a><div style="display:flex;flex-direction:column;gap:9px;padding-top:14px"><a class="btn btn-primary" href="/quote">ขอใบเสนอราคา</a><a class="btn btn-line-ghost" href="https://lin.ee/z1GT1KR" target="_blank" rel="noopener">ทักทาง LINE @gopremium</a></div></div>`;
 }
 document.getElementById('burger').addEventListener('click',()=>document.getElementById('drawer').classList.toggle('open'));
 buildChrome();render();
