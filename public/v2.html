@@ -576,6 +576,13 @@ a.occ:hover{transform:translateY(-4px);box-shadow:var(--sh-md)}
 .nh .promo.budget{background:linear-gradient(115deg,#fff 30%,#f6f0e3)}
 .nh .promo.express{background:linear-gradient(115deg,#fff 30%,#fdf3da)}
 .nh .promo.express .im::after{content:"";position:absolute;z-index:1;inset:0 auto 0 0;width:36%;pointer-events:none;background:linear-gradient(90deg,#fdf3da 72%,rgba(253,243,218,0))}
+/* express full-bleed v3 */
+.nh .promo.express{position:relative;display:block;background:#fdf3da}
+.nh .promo.express .im{position:absolute;inset:0;min-height:0}
+.nh .promo.express .im img{object-position:right 12%}
+.nh .promo.express .im::after{inset:0;width:auto;background:linear-gradient(90deg,#fdf3da 0%,#fdf3da 40%,rgba(253,243,218,.9) 48%,rgba(253,243,218,0) 62%)}
+.nh .promo.express .tx{position:relative;z-index:2;width:52%;min-height:360px}
+@media(max-width:920px){.nh .promo.express{display:grid;background:#fdf3da}.nh .promo.express .im{position:relative;inset:auto;min-height:0;aspect-ratio:3/2}.nh .promo.express .im::after{display:none}.nh .promo.express .im img{object-position:center}.nh .promo.express .tx{width:auto;min-height:0}}
 /* occasions */
 .nh .occg{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .nh .occ2{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s}
@@ -1057,8 +1064,8 @@ function viewHome(){
 
   <section style="padding:0"><div class="wrap">
     <div class="promo express">
-      <div class="tx"><span class="eyebrow2">Express Service</span><h3>งานด่วน?<br>ดูช่วงวันส่งก่อนสั่ง</h3><p>บอกเดดไลน์มา แล้วคัดจากช่วงวันส่งราย SKU พร้อม MOQ — โปรดยืนยันรายละเอียดและคิวจริงก่อนสั่ง</p><a class="btn btn-secondary" href="/express">⚡ ดูสินค้าส่งด่วน</a></div>
-      <div class="im"><img loading="lazy" src="banners/banner-express-v2.webp" alt="บริการสินค้าส่งด่วน GO PREMIUM"></div>
+      <div class="tx"><span class="eyebrow2">Express Service</span><h3>งานด่วน?<br>ดูช่วงวันส่งก่อนสั่ง</h3><p>บอกเดดไลน์มา เลือกจากช่วงวันส่งราย SKU<br>ยืนยันคิวจริงก่อนสั่ง</p><a class="btn btn-secondary" href="/express">⚡ ดูสินค้าส่งด่วน</a></div>
+      <div class="im"><img loading="lazy" src="banners/banner-express-v3.webp" alt="บริการสินค้าส่งด่วน GO PREMIUM"></div>
     </div>
   </div></section>
 
@@ -1418,11 +1425,11 @@ function viewExpress(){
       <div class="tx">
         <span class="eyebrow2"><span class="flash">⚡</span> Express Service · งานด่วน</span>
         <h1 class="h2" style="margin:0">สินค้าส่งด่วน<br>รู้วันส่ง<span class="nb">ก่อนสั่ง</span></h1>
-        <p>${all.length} รายการในหน้านี้แสดงช่วงวันส่งจากข้อมูลเว็บไซต์ราย SKU เพื่อคัดเบื้องต้น พร้อม MOQ และรายละเอียดสินค้า — โปรดยืนยันจำนวน งานพิมพ์ และคิวจริงก่อนสั่ง</p>
+        <p>${all.length} รายการ พร้อมช่วงวันส่งราย SKU และ MOQ<br>ยืนยันคิวจริงก่อนสั่ง</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><a class="btn btn-primary" href="https://lin.ee/z1GT1KR" target="_blank" rel="noopener">ทักด่วนทาง LINE →</a><a class="btn btn-ghost" data-express-rfq="hero" style="border-color:rgba(31,58,95,.3);color:var(--navy)" href="${attributedQuoteHref()}">ขอใบเสนอราคางานด่วน</a></div>
       </div>
       <!-- ปิดข้อความ 7–14 วันในภาพด้วย overlay; ป้ายบนการ์ดเป็น authority ราย SKU -->
-      <div class="im"><img loading="eager" src="banners/banner-express-v2.webp" alt="บริการสินค้าส่งด่วน GO PREMIUM"></div>
+      <div class="im"><img loading="eager" src="banners/banner-express-v3.webp" alt="บริการสินค้าส่งด่วน GO PREMIUM"></div>
     </div></div>
     <div class="g-auto svc-grid">${EXPRESS_POINTS.map(s=>`<div class="card svc"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6 4.5 2.3 7.1L12 16.8 5.7 21l2.3-7.1-6-4.5h7.6z"/></svg></div><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div>
     <section class="exp-proof" aria-labelledby="exp-proof-title">
