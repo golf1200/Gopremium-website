@@ -1,0 +1,179 @@
+{
+  "version": "v3.4",
+  "effective_date": "2026-12-12",
+  "expense_pct": 4.5,
+  "expense_breakdown": {
+    "sales_commission_pct": 1.5,
+    "defect_allowance_pct": 3.0
+  },
+  "margin_formula": "margin = (1 - expense) - cost/price ; floor_multiplier = 1 / (1 - expense - floor_margin)",
+  "floors": {
+    "CN": {
+      "deal_lt_500k_margin_pct": 18,
+      "deal_ge_500k_margin_pct": 15
+    },
+    "TH": {
+      "deal_lt_500k_margin_pct": 15,
+      "deal_ge_500k_margin_pct": 13
+    }
+  },
+  "floor_multipliers": {
+    "CN": {
+      "lt500k": 1.2903,
+      "ge500k": 1.2422
+    },
+    "TH": {
+      "lt500k": 1.2422,
+      "ge500k": 1.2121
+    }
+  },
+  "deal_size_definition": "same as the v3.3 engine: max(list price, floor price) x qty",
+  "big_deal_threshold_thb": 500000,
+  "big_deal_rule": "deal >= 500,000 THB: system price unchanged (list, not below the normal floor); flag needs Management approval and show mgmt floor = min(normal floor, max(ceil(500000/qty), ceil(cost/(1-0.045-big_floor)))). Never auto-drop to the big-deal floor.",
+  "qty_tiers": "lt100 = full markup; 100-299 = rate 100 (full); 300-499 = rate 300; 500-999 = rate 500; >=1000 = rate 1000 (also used for 1,500 / 2,000 / 3,000 / 5,000+ with the supplier cost quoted at that qty)",
+  "low_profit_alert_thb": 3000,
+  "cost_tiers": [
+    {
+      "label": "ต่ำกว่า 20",
+      "min_incl": 0,
+      "max_excl": 20,
+      "CN": {
+        "markup": 2.5,
+        "disc_300": 0.13,
+        "disc_500": 0.2,
+        "disc_1000": 0.29
+      },
+      "TH": {
+        "markup": 1.53,
+        "disc_300": 0.04,
+        "disc_500": 0.06,
+        "disc_1000": 0.09
+      }
+    },
+    {
+      "label": "20 ถึง 35",
+      "min_incl": 20,
+      "max_excl": 35,
+      "CN": {
+        "markup": 2.4,
+        "disc_300": 0.14,
+        "disc_500": 0.22,
+        "disc_1000": 0.33
+      },
+      "TH": {
+        "markup": 1.46,
+        "disc_300": 0.03,
+        "disc_500": 0.06,
+        "disc_1000": 0.08
+      }
+    },
+    {
+      "label": "35 ถึง 50",
+      "min_incl": 35,
+      "max_excl": 50,
+      "CN": {
+        "markup": 2.25,
+        "disc_300": 0.14,
+        "disc_500": 0.22,
+        "disc_1000": 0.32
+      },
+      "TH": {
+        "markup": 1.42,
+        "disc_300": 0.03,
+        "disc_500": 0.05,
+        "disc_1000": 0.07
+      }
+    },
+    {
+      "label": "50 ถึง 300",
+      "min_incl": 50,
+      "max_excl": 300,
+      "CN": {
+        "markup": 1.68,
+        "disc_300": 0.09,
+        "disc_500": 0.13,
+        "disc_1000": 0.18
+      },
+      "TH": {
+        "markup": 1.34,
+        "disc_300": 0.02,
+        "disc_500": 0.03,
+        "disc_1000": 0.05
+      }
+    },
+    {
+      "label": "300 ถึง 500",
+      "min_incl": 300,
+      "max_excl": 500,
+      "CN": {
+        "markup": 1.55,
+        "disc_300": 0.07,
+        "disc_500": 0.1,
+        "disc_1000": 0.13
+      },
+      "TH": {
+        "markup": 1.31,
+        "disc_300": 0.02,
+        "disc_500": 0.03,
+        "disc_1000": 0.04
+      }
+    },
+    {
+      "label": "500 ถึง 800",
+      "min_incl": 500,
+      "max_excl": 800,
+      "CN": {
+        "markup": 1.47,
+        "disc_300": 0.05,
+        "disc_500": 0.07,
+        "disc_1000": 0.09
+      },
+      "TH": {
+        "markup": 1.29,
+        "disc_300": 0.01,
+        "disc_500": 0.02,
+        "disc_1000": 0.03
+      }
+    },
+    {
+      "label": "800 ถึง 1,000",
+      "min_incl": 800,
+      "max_excl": 1000,
+      "CN": {
+        "markup": 1.4,
+        "disc_300": 0.03,
+        "disc_500": 0.05,
+        "disc_1000": 0.06
+      },
+      "TH": {
+        "markup": 1.27,
+        "disc_300": 0.01,
+        "disc_500": 0.01,
+        "disc_1000": 0.02
+      }
+    },
+    {
+      "label": "เกิน 1,000",
+      "min_incl": 1000,
+      "max_excl": null,
+      "CN": {
+        "markup": 1.35,
+        "disc_300": 0.02,
+        "disc_500": 0.03,
+        "disc_1000": 0.03
+      },
+      "TH": {
+        "markup": 1.26,
+        "disc_300": 0.01,
+        "disc_500": 0.01,
+        "disc_1000": 0.01
+      }
+    }
+  ],
+  "keep_rules": [
+    "price must not fall below the highest price of the previous (cheaper) cost tier",
+    "a smaller qty is never cheaper than a larger qty",
+    "Dynamic Currency for China cost (Yahoo CNYTHB=X + 0.30) unchanged"
+  ],
+  "rounding": "same as the v3.3 engine: list = Math.round(cost x markup x (1 - discount)); floors = Math.ceil"
+}
