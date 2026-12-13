@@ -70,7 +70,7 @@ window.GOPREMIUM_MARKETING_PRODUCT_TRUTH = Object.freeze({
     },
     {
       "sku": "EX176",
-      "name": "Griptok ที่จับโทรศัพท์ Magsafe",
+      "name": "Griptok ที่จับโทรศัพท์ ระบบแม่เหล็ก",
       "category": "ไลฟ์สไตล์",
       "status": "Active (Live)",
       "moq": 100,
