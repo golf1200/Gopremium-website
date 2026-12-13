@@ -32,7 +32,7 @@ const countOnlyOf = (colors) => {
 // /images/* is served immutable for 1 year, so when images are regenerated in
 // place we bump this to force browsers/CDN to fetch the new bytes. Bump on every
 // in-place image refresh. (v2 = 2026-06-08 studio covers + cleaned galleries.)
-const IMG_VER = '23'; // v23 = 2026-12-13 express image audit: 25 regenerated (brand/IP/text removed, studio re-shoots) + GO PREMIUM watermark/icon on 133 more
+const IMG_VER = '24'; // v24 = 2026-12-13 griptok EX175/EX176 + EX177 stand re-shot as real photos (v23 = express image audit)
 const bust = (u) => (u ? u + '?v=' + IMG_VER : u);
 
 // Public fields only (never cost / supplier / 1688)
