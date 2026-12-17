@@ -26,19 +26,43 @@ function safeEvents(parsed) {
   })).filter((event) => event.webhookEventId && event.type);
 }
 function send(res, status, body) { res.setHeader('Cache-Control', 'no-store'); return res.status(status).json(body); }
-export default async function handler(req, res) {
-  if (req.method !== 'POST') return send(res, 405, { ok: false });
+// Capture (2026-12-17): LINE allows one webhook URL per channel, so this endpoint fans the
+// raw event out to the receive-only Supabase Edge Function `line-sales-inbound` as well.
+// That function verifies the LINE signature itself, so the body and signature are passed
+// through byte-for-byte and no extra secret is needed here. Capture is independent of the
+// attribution forward below: a failure on either side must not stop the other.
+const CAPTURE_URL_DEFAULT = 'https://jrutfaqhhexgojmvioyn.supabase.co/functions/v1/line-sales-inbound';
+const LINE_SIGNATURE_RE = /^[A-Za-z0-9+/]{43}=$/;
+async function forwardCapture(body, signature) {
+  if (!LINE_SIGNATURE_RE.test(signature) || !body.length) return false;
+  const url = String(process.env.LINE_CAPTURE_WEBHOOK_URL || CAPTURE_URL_DEFAULT).trim();
+  if (!url || url === 'off') return false;
+  try {
+    const upstream = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-line-signature': signature }, body, signal: AbortSignal.timeout(6_000) });
+    return upstream.ok;
+  } catch { return false; }
+}
+async function forwardAttribution(body, signature) {
   const channelSecret = String(process.env.LINE_OA_CHANNEL_SECRET || '').trim();
   const attributionSecret = String(process.env.LINE_ATTRIBUTION_SECRET || '').trim();
-  if (!channelSecret || attributionSecret.length < 32) return send(res, 503, { ok: false });
-  let body; try { body = await rawBody(req); } catch { return send(res, 413, { ok: false }); }
-  if (!signatureValid(body, firstHeader(req.headers?.['x-line-signature']), channelSecret)) return send(res, 401, { ok: false });
-  let parsed; try { parsed = JSON.parse(body.toString('utf8')); } catch { return send(res, 400, { ok: false }); }
-  const events = safeEvents(parsed); if (!events.length) return send(res, 200, { ok: true });
+  if (!channelSecret || attributionSecret.length < 32) return 503;
+  if (!signatureValid(body, signature, channelSecret)) return 401;
+  let parsed; try { parsed = JSON.parse(body.toString('utf8')); } catch { return 400; }
+  const events = safeEvents(parsed); if (!events.length) return 200;
   const url = process.env.LINE_ATTRIBUTION_WEBHOOK_URL || 'https://gopremium-platform.vercel.app/api/pm?action=line-attribution-webhook';
   try {
     const upstream = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-line-attribution-key': attributionSecret }, body: JSON.stringify({ contractVersion: 'line-webhook-v1', events }), signal: AbortSignal.timeout(8_000) });
-    if (!upstream.ok) return send(res, 503, { ok: false });
-    return send(res, 200, { ok: true });
-  } catch { return send(res, 503, { ok: false }); }
+    return upstream.ok ? 200 : 503;
+  } catch { return 503; }
+}
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { ok: false });
+  let body; try { body = await rawBody(req); } catch { return send(res, 413, { ok: false }); }
+  const signature = firstHeader(req.headers?.['x-line-signature']);
+  const [captured, attribution] = await Promise.all([forwardCapture(body, signature), forwardAttribution(body, signature)]);
+  // LINE gets 200 once the event is safely stored by either path; otherwise the
+  // attribution status is returned unchanged (401 bad signature, 503 retryable, ...).
+  if (attribution === 200) return send(res, 200, { ok: true });
+  if (captured) return send(res, 200, { ok: true, attribution: false });
+  return send(res, attribution, { ok: false });
 }
